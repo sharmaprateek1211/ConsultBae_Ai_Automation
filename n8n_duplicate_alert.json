@@ -1,0 +1,170 @@
+{
+  "name": "ConsultBae - Duplicate Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "consultbae-duplicate-check",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook - New Person",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -520,
+        0
+      ],
+      "webhookId": "consultbae-duplicate-check"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:5000/api/check-duplicate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({name: $json.name, email: $json.email, phone: $json.phone}) }}",
+        "options": {}
+      },
+      "id": "2",
+      "name": "Check ConsultBae DB",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.duplicate}}",
+              "operation": "isTrue"
+            }
+          ]
+        }
+      },
+      "id": "3",
+      "name": "Duplicate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "consultbae-automation@example.com",
+        "toEmail": "={{$env.ALERT_EMAIL || 'replace-with-your-email@example.com'}}",
+        "subject": "ConsultBae duplicate detected",
+        "emailType": "text",
+        "message": "={{'Duplicate detected for: ' + ($json.person.full_name || 'unknown') + '\\nEmail: ' + ($json.person.email || '-') + '\\nPhone: ' + ($json.person.phone || '-') + '\\nPerson ID: ' + ($json.person.id || '-') }}",
+        "options": {}
+      },
+      "id": "4",
+      "name": "Send Duplicate Alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        260,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ok:true, duplicate:true, message:'Duplicate alert sent', person:$json.person}) }}",
+        "options": {}
+      },
+      "id": "5",
+      "name": "Respond - Duplicate",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ok:true, duplicate:false, message:'No duplicate found'}) }}",
+        "options": {}
+      },
+      "id": "6",
+      "name": "Respond - Clean",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        260,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook - New Person": {
+      "main": [
+        [
+          {
+            "node": "Check ConsultBae DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check ConsultBae DB": {
+      "main": [
+        [
+          {
+            "node": "Duplicate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate?": {
+      "main": [
+        [
+          {
+            "node": "Send Duplicate Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - Clean",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Duplicate Alert": {
+      "main": [
+        [
+          {
+            "node": "Respond - Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "consultbae-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

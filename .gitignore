@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+consultbae.db
+uploads/
+.env
