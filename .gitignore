@@ -4,3 +4,4 @@ __pycache__/
 consultbae.db
 uploads/
 .env
+.jetro/
